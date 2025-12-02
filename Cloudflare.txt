@@ -1,0 +1,61 @@
+Cloudflare
+
+npm install -g wrangler
+
+wrangler login
+
+cd "E:\web dev\project"
+
+wrangler init my-worker
+
+cd my-worker
+
+wrangler dev
+
+wrangler deploy
+
+src/index.js
+
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+
+    // Backend base URLs including their prefix
+    const NODE_BACKEND = "https://...../api";
+    const GO_BACKEND   = "https://..../golang";
+
+    // ---------------------------
+    // Node Backend (URLs starting with /api)
+    // ---------------------------
+    if (url.pathname.startsWith("/api")) {
+      // remove "/api" from the worker path → append to backend route
+      const forwardPath = url.pathname.replace("/api", "");
+      const targetURL = NODE_BACKEND + forwardPath + url.search;
+
+      return fetch(targetURL, {
+        method: request.method,
+        headers: request.headers,
+        body: request.method !== "GET" ? await request.text() : undefined,
+      });
+    }
+
+    // ---------------------------
+    // Go Backend (URLs starting with /golang)
+    // ---------------------------
+    if (url.pathname.startsWith("/golang")) {
+      // remove "/golang" from worker path → append to backend route
+      const forwardPath = url.pathname.replace("/golang", "");
+      const targetURL = GO_BACKEND + forwardPath + url.search;
+
+      return fetch(targetURL, {
+        method: request.method,
+        headers: request.headers,
+        body: request.method !== "GET" ? await request.text() : undefined,
+      });
+    }
+
+    return new Response("Cloudflare Worker is running!", {
+      status: 200,
+    });
+  },
+};
